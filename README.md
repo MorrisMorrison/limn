@@ -152,7 +152,7 @@ Colours are CSS colours in quotes: `"#24508a"`, `"tomato"`. The innermost settin
 
 ## How it works
 
-About 700 lines in [src/](src):
+Under 900 lines in [src/](src):
 
 | File | Job |
 |---|---|
