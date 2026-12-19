@@ -1,5 +1,6 @@
 // The example programs, in the order the README and the playground show them.
 // `detail` is the size in pixels below which a self-referring picture stops.
+// `still` is the `time` at which a moving example is rendered for the README.
 
 export const examples = [
   { name: 'spiral', title: 'Spiral', group: 'Start here' },
@@ -18,4 +19,8 @@ export const examples = [
   { name: 'koch', title: 'Snowflake', group: 'Showcase' },
   { name: 'hilbert', title: 'Hilbert curve', group: 'Showcase' },
   { name: 'bloom', title: 'Bloom', group: 'Showcase', detail: 6 },
+
+  { name: 'turning', title: 'Turning', group: 'Moving', still: 3 },
+  { name: 'wind', title: 'Wind', group: 'Moving', detail: 3, still: 1 },
+  { name: 'unfold', title: 'Unfold', group: 'Moving', detail: 3, still: 3.6 },
 ];

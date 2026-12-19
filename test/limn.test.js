@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LimnError, parse, render } from '../src/index.js';
+import { LimnError, draw, parse, render, toSvg } from '../src/index.js';
 import { examples } from '../examples/index.js';
 
 // A 100x100 page with no margin, so frame coordinates are easy to read:
@@ -161,6 +161,22 @@ test('errors say what went wrong and where', () => {
   fails('draw if 1 then square else blank', /"if" needs true or false/);
 });
 
+test('time is 0 unless given, and reading it marks the picture as animated', () => {
+  assert.deepEqual(paths('draw line(0, 0, 1, time)'), ['M0 100L100 100']);
+  assert.deepEqual(paths('draw line(0, 0, 1, time / 4)', { time: 2 }), ['M0 100L100 50']);
+  assert.equal(render('draw line(0, 0, 1, time)').animated, true);
+  assert.equal(render('draw square').animated, false);
+  assert.equal(render('let time = 1\ndraw line(0, 0, 1, time)').animated, false);
+  // A drawing function reads time only while it is drawn.
+  assert.equal(render('let nest(n) = square + scale(turn(nest(n + 1), time), 0.5)\ndraw nest(0)').animated, true);
+});
+
+test('draw returns groups of path data that toSvg turns into a document', () => {
+  const drawing = draw('draw stroke(square, "red") + solid(square, "blue")', { width: 10, height: 10, margin: 0 });
+  assert.deepEqual(drawing.groups.map((g) => [g.stroke, g.fill]), [['red', 'none'], ['none', 'blue']]);
+  assert.equal(toSvg(drawing), render('draw stroke(square, "red") + solid(square, "blue")', { width: 10, height: 10, margin: 0 }).svg);
+});
+
 test('parse returns a syntax tree', () => {
   const [def, draw] = parse('let f(x) = x\ndraw f(square)');
   assert.equal(def.t, 'def');
@@ -168,11 +184,12 @@ test('parse returns a syntax tree', () => {
   assert.equal(draw.value.t, 'call');
 });
 
-for (const { name, detail } of examples) {
+for (const { name, detail, group } of examples) {
   test(`example: ${name}`, () => {
     const source = readFileSync(new URL(`../examples/${name}.limn`, import.meta.url), 'utf8');
     const out = render(source, { width: 300, height: 300, detail });
     assert.ok(out.shapes > 10);
     assert.ok(out.svg.startsWith('<svg '));
+    assert.equal(out.animated, group === 'Moving');
   });
 }

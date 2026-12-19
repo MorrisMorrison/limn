@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Limn playground</title>
-<meta name="claude:search" content="A playground for Limn, a tiny programming language where every value is a picture and a picture can be defined in terms of itself. Type a program on the left and the drawing updates on the right as an SVG. It opens with example programs such as a spiral, a tree, a fern and Truchet tiles, and lists the language's built-in words. A live code editor for generative line art and fractals.">
+<meta name="claude:search" content="A playground for Limn, a tiny programming language where every value is a picture and a picture can be defined in terms of itself. Type a program on the left and the drawing updates on the right. It opens with example programs such as a spiral, a tree, a fern and a dragon curve, some of which move when you press Play, and lists the language's built-in words. A live code editor for generative line art and fractals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -129,6 +129,9 @@ textarea {
 .controls input[type="number"] { width: 5.5em; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 6px; }
 .controls input[type="range"] { width: 110px; accent-color: var(--accent); }
 .controls .push { margin-left: auto; }
+.clock { display: flex; align-items: center; gap: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.clock button { min-width: 4.6em; }
+.clock[hidden] { display: none; }
 .buttons { display: flex; gap: 6px; }
 
 .sheet {
@@ -141,8 +144,8 @@ textarea {
   place-items: center;
   overflow: hidden;
 }
-.sheet svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
-.sheet.stale svg { opacity: 0.35; }
+.sheet canvas { display: block; }
+.sheet.stale canvas { opacity: 0.35; }
 
 @media (max-width: 760px) {
   html, body { height: auto; }
@@ -152,7 +155,7 @@ textarea {
   .words { max-height: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet svg { transition: opacity 120ms; }
+  .sheet canvas { transition: opacity 120ms; }
 }
 </style>
 </head>
@@ -172,7 +175,7 @@ textarea {
       <dt>Arrange</dt><dd>a | b · a / b · a + b · beside(a, b, split) · above(a, b, split) · row(list) · col(list) · all(list) · grid(cols, rows, fn) · place(p, x, y, w, h)</dd>
       <dt>Change</dt><dd>rot(p) · turn(p, degrees, px, py) · flip(p) · flop(p) · scale(p, sx, sy) · zoom(p, s, px, py) · move(p, dx, dy) · affine(p, a, b, c, d, e, f)</dd>
       <dt>Ink</dt><dd>stroke(p, colour) · fill(p, colour) · solid(p, colour) · width(p, w) · hsl(h, s, l)</dd>
-      <dt>Numbers</dt><dd>+ - * / % · sin cos sqrt abs floor round min max pow · pi · rand() · rand(lo, hi)</dd>
+      <dt>Numbers</dt><dd>+ - * / % · sin cos sqrt abs floor round min max pow · pi · rand() · rand(lo, hi) · time</dd>
       <dt>Lists</dt><dd>[a, b] · xs[i] · range(n) · len(xs) · map(fn, xs) · fold(fn, start, xs) · repeat(n, fn, x)</dd>
       <dt>Language</dt><dd>let name = … · let f(x) = … · draw … · if … then … else … · fn(x) =&gt; … · let x = … in … · and or not · # comment</dd>
     </dl>
@@ -183,17 +186,22 @@ textarea {
       <label for="seed">Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
       <button id="reroll" type="button">New seed</button>
       <label for="detail" title="A picture that contains itself stops once it is smaller than this">Stop below <input id="detail" type="range" min="1" max="12" step="0.5" value="1.5"> <span id="detail-value">1.5 px</span></label>
+      <span class="clock" id="clock" hidden>
+        <button id="play" type="button">Play</button>
+        <button id="rewind" type="button">Rewind</button>
+        <span id="time">0.0 s</span>
+      </span>
       <span class="push buttons">
         <button id="link" type="button">Copy link</button>
         <button id="copy" type="button">Copy SVG</button>
       </span>
     </div>
-    <div class="sheet" id="sheet" aria-live="off"></div>
+    <div class="sheet" id="sheet"><canvas id="canvas" role="img" aria-label="The drawing made by the program"></canvas></div>
   </section>
 </main>
 
 <script type="module">
-import { render } from './src/index.js';
+import { draw as limn, toSvg } from './src/index.js';
 import { examples } from './examples/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -203,34 +211,96 @@ const sheet = $('sheet');
 const seed = $('seed');
 const detail = $('detail');
 
-let lastSvg = '';
+const canvas = $('canvas');
+const SIZE = 800; // the page the program draws on, before it is fitted to the screen
+
+let drawing = null; // the last picture that drew without an error
 let current = null; // name of the example shown, until the text is edited
+let time = 0;       // seconds, the value of `time` in the program
+let playing = false;
+
+// Fit the page to the sheet and paint the drawing's paths onto it.
+function paint() {
+  if (!drawing) return;
+  const side = Math.max(1, Math.min(sheet.clientWidth, sheet.clientHeight));
+  const pixels = Math.round(side * (window.devicePixelRatio || 1));
+  if (canvas.width !== pixels) {
+    canvas.width = canvas.height = pixels;
+    canvas.style.width = canvas.style.height = `${side}px`;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(pixels / SIZE, 0, 0, pixels / SIZE, 0, 0);
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const group of drawing.groups) {
+    const path = new Path2D(group.d.join(''));
+    if (group.fill !== 'none') {
+      ctx.fillStyle = group.fill;
+      ctx.fill(path);
+    }
+    if (group.stroke !== 'none') {
+      ctx.strokeStyle = group.stroke;
+      ctx.lineWidth = Number(group.width);
+      ctx.stroke(path);
+    }
+  }
+}
 
 function draw() {
   $('detail-value').textContent = `${detail.value} px`;
   const started = performance.now();
   try {
-    const out = render(source.value, {
+    drawing = limn(source.value, {
       seed: Number(seed.value) || 0,
       detail: Number(detail.value),
-      width: 800,
-      height: 800,
+      time,
+      width: SIZE,
+      height: SIZE,
       maxShapes: 150000,
     });
-    lastSvg = out.svg;
-    // Safe to insert: the renderer only emits numbers, path letters and checked colours.
-    sheet.innerHTML = out.svg;
+    paint();
     sheet.classList.remove('stale');
     status.classList.remove('bad');
     const ms = Math.round(performance.now() - started);
-    status.textContent = `${out.shapes.toLocaleString('en')} shape${out.shapes === 1 ? '' : 's'} · ${ms} ms`;
+    status.textContent = `${drawing.shapes.toLocaleString('en')} shape${drawing.shapes === 1 ? '' : 's'} · ${ms} ms`;
+    $('clock').hidden = !drawing.animated;
+    if (!drawing.animated) setPlaying(false);
   } catch (e) {
     if (e.name !== 'LimnError') throw e;
+    setPlaying(false);
     sheet.classList.add('stale');
     status.classList.add('bad');
     status.textContent = e.message;
   }
+  $('time').textContent = `${time.toFixed(1)} s`;
 }
+
+new ResizeObserver(paint).observe(sheet);
+
+// The clock only runs while Play is on. Each frame redraws the whole picture,
+// so a heavy picture simply moves in bigger steps.
+let lastTick = 0;
+
+function tick(now) {
+  if (!playing) return;
+  time += Math.min(0.25, (now - lastTick) / 1000);
+  lastTick = now;
+  draw();
+  if (playing) requestAnimationFrame(tick);
+}
+
+function setPlaying(on) {
+  if (on === playing) return;
+  playing = on;
+  $('play').textContent = on ? 'Pause' : 'Play';
+  if (on) {
+    lastTick = performance.now();
+    requestAnimationFrame(tick);
+  }
+}
+
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('rewind').addEventListener('click', () => { time = 0; draw(); });
 
 let timer;
 const drawSoon = () => { clearTimeout(timer); timer = setTimeout(draw, 160); };
@@ -254,7 +324,11 @@ async function show(example) {
   detail.value = example.detail ?? 1.5;
   current = example.name;
   markExample();
+  time = 0;
+  setPlaying(false);
   draw();
+  // A moving example starts moving, unless the viewer has asked for less motion.
+  if (drawing?.animated && !matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
 }
 
 const rows = new Map();
@@ -326,7 +400,7 @@ function fromLink() {
   }
 }
 
-copyButton('copy', () => lastSvg);
+copyButton('copy', () => (drawing ? toSvg(drawing) : ''));
 copyButton('link', toLink);
 addEventListener('hashchange', () => { const linked = fromLink(); if (linked) start(linked); });
 
@@ -341,6 +415,8 @@ function start(saved) {
     detail.value = saved.detail ?? 1.5;
     current = saved.current ?? null;
     markExample();
+    time = 0;
+    setPlaying(false);
     draw();
   } else {
     show(examples[0]);

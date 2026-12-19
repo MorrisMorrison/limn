@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// limn <file.limn> [-o out.svg] [--size 800] [--seed 1] [--detail 1.5] [--background "#fff"]
+// limn <file.limn> [-o out.svg] [--size 800] [--seed 1] [--time 0] [--detail 1.5] [--background "#fff"]
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { LimnError, render } from '../src/index.js';
@@ -9,6 +9,7 @@ const USAGE = `Usage: limn <file.limn> [options]
   -o, --out <file>        write the SVG here (default: print it)
       --size <px>         width and height of the page (default 800)
       --seed <n>          seed for rand() (default 1)
+      --time <s>          value of "time", for a still of a moving picture (default 0)
       --detail <px>       stop self-referring pictures below this size (default 1.5)
       --background <css>  page colour (default: transparent)
 `;
@@ -33,6 +34,7 @@ for (let i = 0; i < args.length; i++) {
   else if (arg === '-o' || arg === '--out') output = value();
   else if (arg === '--size') options.width = options.height = number();
   else if (arg === '--seed') options.seed = number();
+  else if (arg === '--time') options.time = number();
   else if (arg === '--detail') options.detail = number();
   else if (arg === '--background') options.background = value();
   else if (arg.startsWith('-')) fail(`Unknown option ${arg}`);

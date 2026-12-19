@@ -1,0 +1,10 @@
+# `time` is the number of seconds since the picture started.
+# Here every square is turned a little further than the one
+# around it, and "a little" grows with time. Press Play.
+
+let angle = (time * 8) % 90
+let fit = 1 / (cos(angle) + sin(angle))   # keeps the inner corners on the outer sides
+
+let turning = square + zoom(turn(turning, angle), fit)
+
+draw stroke(turning, "#3b3355")

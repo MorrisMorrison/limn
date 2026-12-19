@@ -1,0 +1,13 @@
+# A straight line folding itself into the dragon curve and back.
+# The line is two half-length copies of itself. Lift the middle,
+# and every copy lifts its own middle, all the way down.
+
+let fold = 45 * (0.5 - 0.5 * cos(time * 36))   # 0 is flat, 45 is the dragon
+let r = 1 / (2 * cos(fold))
+
+let head(p) = turn(zoom(p, r, 0, 0), fold, 0, 0)
+let tail(p) = move(turn(zoom(p, r, 0, 0), 180 - fold, 0, 0), 1, 0)
+
+let curve = head(curve) + tail(curve)
+
+draw place(stroke(head(curve), "#b23a48") + stroke(tail(curve), "#2a6f97"), 0.24, 0.4, 0.62, 0.62)

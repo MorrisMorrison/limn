@@ -32,6 +32,12 @@ And [Bloom](examples/bloom.limn), seven circles in a circle, all the way down:
 
 <img src="examples/bloom.svg" alt="Bloom" width="420">
 
+Three more move. `time` is the number of seconds since the picture started, and anything can depend on it: [Turning](examples/turning.limn) winds a spiral of squares up and down, [Wind](examples/wind.limn) sends a gust through a tree, and [Unfold](examples/unfold.limn) folds a straight line into the dragon curve and back. Press Play in the playground to watch them.
+
+| | | |
+|---|---|---|
+| ![Turning](examples/turning.svg) | ![Wind](examples/wind.svg) | ![Unfold](examples/unfold.svg) |
+
 Limn has no dependencies. It needs Node 20 or newer, or any modern browser.
 
 ## Try it
@@ -45,6 +51,7 @@ node bin/limn.js examples/tree.limn -o tree.svg
 | `-o`, `--out <file>` | Write the SVG to a file instead of printing it | print |
 | `--size <px>` | Width and height of the page | 800 |
 | `--seed <n>` | Seed for `rand()`. The same seed always gives the same picture | 1 |
+| `--time <s>` | The value of `time`, for a still of a moving picture | 0 |
 | `--detail <px>` | A picture that contains itself stops below this size | 1.5 |
 | `--background <css>` | Page colour | transparent |
 
@@ -59,6 +66,8 @@ import { render } from './src/index.js';
 
 const { svg, shapes } = render('draw square | circle()', { width: 400, height: 400 });
 ```
+
+`draw(source, options)` returns the shapes as groups of SVG path data instead, for painting somewhere other than an SVG file. The playground uses it to paint a canvas.
 
 ## The idea
 
@@ -173,7 +182,7 @@ Colours are CSS colours in quotes: `"#24508a"`, `"tomato"`. The innermost settin
 
 **Numbers and lists**
 
-`+ - * / %`, comparisons, `sin cos sqrt abs floor round min max pow`, `pi`, `rand()`, `rand(lo, hi)`, `range(n)`, `range(from, to)`, `len(xs)`, `map(f, xs)`, `fold(f, start, xs)`, `repeat(n, f, x)`.
+`+ - * / %`, comparisons, `sin cos sqrt abs floor round min max pow`, `pi`, `time`, `rand()`, `rand(lo, hi)`, `range(n)`, `range(from, to)`, `len(xs)`, `map(f, xs)`, `fold(f, start, xs)`, `repeat(n, f, x)`.
 
 ## How it works
 
@@ -186,7 +195,7 @@ About 950 lines in [src/](src):
 | [eval.js](src/eval.js) | Runs the tree. Returns one picture |
 | [pic.js](src/pic.js) | Pictures, frames, and the canvas that collects SVG paths |
 | [builtins.js](src/builtins.js) | The words above |
-| [index.js](src/index.js) | `render`: source in, SVG out |
+| [index.js](src/index.js) | `draw` and `render`: source in, shapes or SVG out |
 
 Two decisions keep it small.
 
@@ -202,6 +211,7 @@ Functions work the same way, with one extra step. Before a top-level function ca
 - A self-reference that never shrinks, like `let p = square + turn(p, 10)`, stops quietly after 400 levels.
 - Only top-level pictures and functions can refer to themselves this way. A function defined with `fn` or a local `let` needs a stopping case.
 - A drawing function's inner calls run while the picture is drawn. If they use `rand()`, changing `detail` can change which random numbers they get.
+- A moving picture is redrawn from scratch every frame. There is no animated SVG export.
 - No text, no gradients, no clipping.
 
 ## Development

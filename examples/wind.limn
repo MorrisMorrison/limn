@@ -1,0 +1,15 @@
+# A tree in the wind. Each level leans by a sine of the time,
+# a little later than the level below it, so a gust travels
+# from the trunk out to the twigs.
+
+let trunk = 0.36
+
+let grow(p, angle) = move(zoom(turn(p, angle, 0.5, 0), 0.62, 0.5, 0), 0, trunk)
+
+let sway(depth) = 6 * sin(time * 80 - depth * 40)
+
+let tree(depth) = line(0.5, 0, 0.5, trunk)
+                + grow(tree(depth + 1), 26 + sway(depth))
+                + grow(tree(depth + 1), -32 + sway(depth))
+
+draw stroke(width(tree(0), 0.02), "#2f4a3a")

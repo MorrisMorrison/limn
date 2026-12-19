@@ -32,7 +32,9 @@ function randomFrom(seed) {
   };
 }
 
-export function run(source, { seed = 1 } = {}) {
+// `info.animated` is set when the program reads `time`. A drawing function may
+// only read it while being drawn, so check after drawing, not after run().
+export function run(source, { seed = 1, time = 0, info = {} } = {}) {
   const program = parse(source);
   const globals = new Map();
   let calls = 0;
@@ -112,6 +114,10 @@ export function run(source, { seed = 1 } = {}) {
   function lookup(node, env) {
     for (let e = env; e; e = e.parent) if (e.name === node.name) return e.value;
     if (globals.has(node.name)) return global(globals.get(node.name));
+    if (node.name === 'time') {
+      info.animated = true;
+      return time;
+    }
     if (Object.hasOwn(builtins, node.name)) return builtins[node.name];
     throw new LimnError(`I don't know what "${node.name}" is`, node.line, node.col);
   }
