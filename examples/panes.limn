@@ -1,0 +1,12 @@
+# Cut the page in two, then cut the halves, and so on.
+# `a | b` puts pictures side by side and `a / b` stacks them;
+# beside and above do the same with an uneven split.
+
+let pane() = solid(scale(square, 0.93), hsl(rand(190, 250), rand(0.25, 0.6), rand(0.35, 0.8)))
+
+let cut(n) =
+  if n == 0 or (n < 5 and rand() < 0.15) then pane()
+  else if rand() < 0.5 then beside(cut(n - 1), cut(n - 1), rand(0.3, 0.7))
+  else above(cut(n - 1), cut(n - 1), rand(0.3, 0.7))
+
+draw cut(6)

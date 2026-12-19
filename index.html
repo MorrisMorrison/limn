@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limn playground</title>
+<meta name="claude:search" content="A playground for Limn, a tiny programming language where every value is a picture and a picture can be defined in terms of itself. Type a program on the left and the drawing updates on the right as an SVG. It opens with example programs such as a spiral, a tree, a fern and Truchet tiles, and lists the language's built-in words. A live code editor for generative line art and fractals.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a drafting desk. Program on the left, a sheet of paper on the right; they stack on a phone. */
+:root {
+  --desk: #e9edf1;
+  --panel: #f7f9fb;
+  --ink: #18212b;
+  --muted: #5a6877;
+  --rule: #cbd3dc;
+  --accent: #2447d6;
+  --bad: #b3261e;
+  --sheet: #fbfaf7; /* the paper stays paper in both themes */
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --desk: #11151a;
+    --panel: #181e25;
+    --ink: #e4e9ef;
+    --muted: #94a2b1;
+    --rule: #2d3742;
+    --accent: #8ea6ff;
+    --bad: #ff8a80;
+    --sheet: #f4f2ec;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --desk: #11151a;
+  --panel: #181e25;
+  --ink: #e4e9ef;
+  --muted: #94a2b1;
+  --rule: #2d3742;
+  --accent: #8ea6ff;
+  --bad: #ff8a80;
+  --sheet: #f4f2ec;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--desk);
+  color: var(--ink);
+  font: 14px/1.45 var(--font-ui);
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 12px 16px 10px;
+}
+h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
+header p { margin: 0; color: var(--muted); }
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.program, .result { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+
+.examples { display: flex; flex-wrap: wrap; gap: 6px; }
+button, input { font: inherit; color: inherit; }
+button {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+textarea {
+  flex: 1;
+  min-height: 220px;
+  width: 100%;
+  resize: none;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 12px 14px;
+  font: 13px/1.6 var(--font-code);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.status { min-height: 1.45em; margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.status.bad { color: var(--bad); }
+
+.words {
+  max-height: 30%;
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 14px;
+  margin: 0;
+}
+.words dt { color: var(--muted); }
+.words dd { margin: 0; font: 12.5px/1.6 var(--font-code); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.controls label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.controls input[type="number"] { width: 5.5em; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 6px; }
+.controls input[type="range"] { width: 110px; accent-color: var(--accent); }
+.controls .push { margin-left: auto; }
+
+.sheet {
+  flex: 1;
+  min-height: 0;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.sheet svg { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+.sheet.stale svg { opacity: 0.35; }
+
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .result { order: -1; }
+  .sheet { aspect-ratio: 1; flex: none; }
+  .words { max-height: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet svg { transition: opacity 120ms; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Limn</h1>
+  <p>A tiny language where every value is a picture, and a picture can be made of itself.</p>
+</header>
+
+<main>
+  <section class="program" aria-label="Program">
+    <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+    <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Limn program"></textarea>
+    <p class="status" id="status" role="status"></p>
+    <dl class="words" aria-label="Built-in words">
+      <dt>Shapes</dt><dd>square · blank · line(x, y, …) · poly(x, y, …) · circle(cx, cy, r) · arc(cx, cy, r, from, to) · curve(x, y, …)</dd>
+      <dt>Arrange</dt><dd>a | b · a / b · a + b · beside(a, b, split) · above(a, b, split) · row(list) · col(list) · all(list) · grid(cols, rows, fn) · place(p, x, y, w, h)</dd>
+      <dt>Change</dt><dd>rot(p) · turn(p, degrees, px, py) · flip(p) · flop(p) · scale(p, sx, sy) · zoom(p, s, px, py) · move(p, dx, dy) · affine(p, a, b, c, d, e, f)</dd>
+      <dt>Ink</dt><dd>stroke(p, colour) · fill(p, colour) · solid(p, colour) · width(p, w) · hsl(h, s, l)</dd>
+      <dt>Numbers</dt><dd>+ - * / % · sin cos sqrt abs floor round min max pow · pi · rand() · rand(lo, hi)</dd>
+      <dt>Lists</dt><dd>[a, b] · xs[i] · range(n) · len(xs) · map(fn, xs) · fold(fn, start, xs) · repeat(n, fn, x)</dd>
+      <dt>Language</dt><dd>let name = … · let f(x) = … · draw … · if … then … else … · fn(x) =&gt; … · let x = … in … · and or not · # comment</dd>
+    </dl>
+  </section>
+
+  <section class="result" aria-label="Drawing">
+    <div class="controls">
+      <label for="seed">Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
+      <button id="reroll" type="button">New seed</button>
+      <label for="detail" title="A picture that contains itself stops once it is smaller than this">Stop below <input id="detail" type="range" min="1" max="12" step="0.5" value="1.5"> <span id="detail-value">1.5 px</span></label>
+      <button id="copy" type="button" class="push">Copy SVG</button>
+    </div>
+    <div class="sheet" id="sheet" aria-live="off"></div>
+  </section>
+</main>
+
+<script type="module">
+import { render } from './src/index.js';
+import { examples } from './examples/index.js';
+
+const $ = (id) => document.getElementById(id);
+const source = $('source');
+const status = $('status');
+const sheet = $('sheet');
+const seed = $('seed');
+const detail = $('detail');
+
+let lastSvg = '';
+let current = null; // name of the example shown, until the text is edited
+
+function draw() {
+  $('detail-value').textContent = `${detail.value} px`;
+  const started = performance.now();
+  try {
+    const out = render(source.value, {
+      seed: Number(seed.value) || 0,
+      detail: Number(detail.value),
+      width: 800,
+      height: 800,
+      maxShapes: 150000,
+    });
+    lastSvg = out.svg;
+    // Safe to insert: the renderer only emits numbers, path letters and checked colours.
+    sheet.innerHTML = out.svg;
+    sheet.classList.remove('stale');
+    status.classList.remove('bad');
+    const ms = Math.round(performance.now() - started);
+    status.textContent = `${out.shapes.toLocaleString('en')} shape${out.shapes === 1 ? '' : 's'} · ${ms} ms`;
+  } catch (e) {
+    if (e.name !== 'LimnError') throw e;
+    sheet.classList.add('stale');
+    status.classList.add('bad');
+    status.textContent = e.message;
+  }
+}
+
+let timer;
+const drawSoon = () => { clearTimeout(timer); timer = setTimeout(draw, 160); };
+
+function markExample() {
+  for (const b of $('examples').children) b.setAttribute('aria-pressed', String(b.dataset.name === current));
+}
+
+async function show(example) {
+  let text;
+  try {
+    const res = await fetch(`./examples/${example.name}.limn`);
+    if (!res.ok) throw new Error(res.statusText);
+    text = await res.text();
+  } catch {
+    status.classList.add('bad');
+    status.textContent = `Could not load the ${example.title} example.`;
+    return;
+  }
+  source.value = text;
+  detail.value = example.detail ?? 1.5;
+  current = example.name;
+  markExample();
+  draw();
+}
+
+for (const example of examples) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = example.title;
+  b.dataset.name = example.name;
+  b.addEventListener('click', () => show(example));
+  $('examples').append(b);
+}
+
+source.addEventListener('input', () => { current = null; markExample(); drawSoon(); });
+source.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+  e.preventDefault();
+  source.setRangeText('  ', source.selectionStart, source.selectionEnd, 'end');
+  source.dispatchEvent(new Event('input'));
+});
+seed.addEventListener('input', drawSoon);
+detail.addEventListener('input', drawSoon);
+$('reroll').addEventListener('click', () => { seed.value = Math.floor(Math.random() * 100000); draw(); });
+$('copy').addEventListener('click', async () => {
+  const button = $('copy');
+  try {
+    await navigator.clipboard.writeText(lastSvg);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Copy failed';
+  }
+  setTimeout(() => { button.textContent = 'Copy SVG'; }, 1500);
+});
+
+// Keep the program across a reload of the page by its host.
+const hot = window.claude?.hot;
+hot?.snapshot(() => ({ source: source.value, seed: seed.value, detail: detail.value, current }));
+
+function start(saved) {
+  if (saved && typeof saved.source === 'string' && saved.source.trim()) {
+    source.value = saved.source;
+    seed.value = saved.seed ?? 1;
+    detail.value = saved.detail ?? 1.5;
+    current = saved.current ?? null;
+    markExample();
+    draw();
+  } else {
+    show(examples[0]);
+  }
+}
+
+if (hot?.ready) hot.ready(start);
+else start(hot?.data ?? {});
+</script>
+</body>
+</html>

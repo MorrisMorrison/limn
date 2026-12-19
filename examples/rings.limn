@@ -1,0 +1,7 @@
+# Lists and map: twelve circles, each a step further round.
+
+let n = 36
+
+let ring(i) = stroke(turn(circle(0.5, 0.72, 0.26), i * 360 / n), hsl(200 + i * 4, 0.55, 0.45))
+
+draw width(all(map(ring, range(n))), 0.004)

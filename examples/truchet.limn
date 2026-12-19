@@ -1,0 +1,8 @@
+# One tile, two quarter circles. Each cell flips a coin
+# to decide which way the tile faces.
+
+let tile = arc(0, 0, 0.5, 0, 90) + arc(1, 1, 0.5, 180, 270)
+
+let cell(i, j) = if rand() < 0.5 then tile else rot(tile)
+
+draw stroke(width(grid(16, 16, cell), 0.16), "#24508a")

@@ -1,0 +1,10 @@
+# A square holding a smaller, turned copy of itself.
+# Nothing says when to stop: a picture that mentions itself
+# keeps going until it is too small to see.
+
+let angle = 7
+let fit = 1 / (cos(angle) + sin(angle))   # so the inner corners touch the outer sides
+
+let spiral = square + zoom(turn(spiral, angle), fit)
+
+draw spiral

@@ -1,0 +1,9 @@
+# Three half-size copies of itself, and nothing else.
+# No shape is ever named here. A picture too small to see
+# becomes a single dot, and the dots are the drawing.
+
+let gasket = place(gasket, 0.25, 0.5, 0.5, 0.5)
+           + place(gasket, 0,    0,   0.5, 0.5)
+           + place(gasket, 0.5,  0,   0.5, 0.5)
+
+draw stroke(gasket, "#7a2e4d")

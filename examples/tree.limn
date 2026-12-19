@@ -1,0 +1,9 @@
+# A tree is a trunk with two smaller trees growing out of the top.
+
+let trunk = 0.36
+
+let grow(p, angle) = move(zoom(turn(p, angle, 0.5, 0), 0.64, 0.5, 0), 0, trunk)
+
+let tree = line(0.5, 0, 0.5, trunk) + grow(tree, 27) + grow(tree, -34)
+
+draw stroke(width(tree, 0.02), "#2f4a3a")

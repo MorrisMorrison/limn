@@ -1,0 +1,15 @@
+{
+  "name": "limn",
+  "version": "0.1.0",
+  "description": "A tiny language where every value is a picture, and pictures can be made of themselves.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "limn": "bin/limn.js" },
+  "exports": "./src/index.js",
+  "files": ["src", "bin"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "examples": "node scripts/render-examples.js"
+  }
+}

@@ -1,0 +1,10 @@
+# Barnsley's fern: four squashed, tilted copies of itself.
+# One copy is the stem, one is the rest of the frond,
+# and two are the lowest pair of leaves.
+
+let fern = affine(fern, 0,     0,    0,    0.16, 0.5,   0)
+         + affine(fern, 0.85, -0.04, 0.04, 0.85, 0.075, 0.18)
+         + affine(fern, 0.2,   0.23, -0.26, 0.22, 0.4,   0.045)
+         + affine(fern, -0.15, 0.26, 0.28, 0.24, 0.575, -0.086)
+
+draw stroke(fern, "#3d6b35")
