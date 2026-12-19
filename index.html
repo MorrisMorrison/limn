@@ -77,7 +77,9 @@ main {
 
 .program, .result { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
 
-.examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.examples { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; align-items: baseline; }
+.examples span { color: var(--muted); }
+.examples div { display: flex; flex-wrap: wrap; gap: 6px; }
 button, input { font: inherit; color: inherit; }
 button {
   background: var(--panel);
@@ -234,7 +236,7 @@ let timer;
 const drawSoon = () => { clearTimeout(timer); timer = setTimeout(draw, 160); };
 
 function markExample() {
-  for (const b of $('examples').children) b.setAttribute('aria-pressed', String(b.dataset.name === current));
+  for (const b of $('examples').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.name === current));
 }
 
 async function show(example) {
@@ -255,13 +257,21 @@ async function show(example) {
   draw();
 }
 
+const rows = new Map();
 for (const example of examples) {
+  if (!rows.has(example.group)) {
+    const label = document.createElement('span');
+    label.textContent = example.group;
+    const row = document.createElement('div');
+    $('examples').append(label, row);
+    rows.set(example.group, row);
+  }
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = example.title;
   b.dataset.name = example.name;
   b.addEventListener('click', () => show(example));
-  $('examples').append(b);
+  rows.get(example.group).append(b);
 }
 
 source.addEventListener('input', () => { current = null; markExample(); drawSoon(); });

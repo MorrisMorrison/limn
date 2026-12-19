@@ -1,0 +1,17 @@
+# The chair tiling. An L-shaped tile splits into four smaller L's,
+# two of them turned. Repeat, and the pattern never settles into
+# a repeating wallpaper. Each tile is coloured by which way it faces.
+
+let ell = poly(0, 0, 1, 0, 1, 0.5, 0.5, 0.5, 0.5, 1, 0, 1)
+let inks = ["#2f5d8a", "#e3a43b", "#c2543a", "#8db5a3"]
+
+let tile(facing) = fill(width(ell, 0.05), inks[facing % 4])
+
+let chair(n, facing) =
+  if n == 0 then tile(facing)
+  else place(chair(n - 1, facing), 0, 0, 0.5, 0.5)
+     + place(chair(n - 1, facing), 0.25, 0.25, 0.5, 0.5)
+     + place(rot(chair(n - 1, facing + 1)), 0.5, 0, 0.5, 0.5)
+     + place(rot(chair(n - 1, facing + 3), -1), 0, 0.5, 0.5, 0.5)
+
+draw stroke(chair(5, 0), "#fbfaf7")

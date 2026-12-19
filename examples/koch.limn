@@ -1,0 +1,16 @@
+# The Koch snowflake. One side is four third-size copies of itself:
+# flat, up, down, flat. No line is ever drawn; the curve is made of
+# the dots that the copies shrink into.
+
+let third(p) = zoom(p, 1 / 3, 0, 0)
+
+let side = third(side)
+         + move(turn(third(side), 60, 0, 0), 1 / 3, 0)
+         + move(turn(third(side), -60, 0, 0), 1 / 2, sqrt(3) / 6)
+         + move(third(side), 2 / 3, 0)
+
+# Three sides round a triangle whose centre is the centre of the page.
+let top = move(side, 0, 0.5 + sqrt(3) / 6)
+let flake = top + turn(top, 120) + turn(top, 240)
+
+draw stroke(scale(flake, 0.85), "#1f5673")

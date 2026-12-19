@@ -1,0 +1,16 @@
+# The dragon curve: two copies of itself, each turned and shrunk
+# by the square root of two, joined end to end.
+# The two halves are inked differently so you can see the join,
+# and each half is itself a whole dragon.
+
+let r = 1 / sqrt(2)
+
+let head(p) = turn(zoom(p, r, 0, 0), 45, 0, 0)
+let tail(p) = move(turn(zoom(p, r, 0, 0), 135, 0, 0), 1, 0)
+
+let dragon = head(dragon) + tail(dragon)
+
+let whole = head(stroke(head(dragon), "#b23a48") + stroke(tail(dragon), "#e8a33d"))
+          + tail(stroke(head(dragon), "#2a6f97") + stroke(tail(dragon), "#5aa9a3"))
+
+draw place(whole, 0.24, 0.4, 0.62, 0.62)

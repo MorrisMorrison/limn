@@ -17,6 +17,21 @@ That is a complete program. `spiral` is a square with a smaller, turned copy of 
 | ![Autumn](examples/autumn.svg) | ![Truchet tiles](examples/truchet.svg) | ![Panes](examples/panes.svg) | ![Rings](examples/rings.svg) |
 | [autumn.limn](examples/autumn.limn) | [truchet.limn](examples/truchet.limn) | [panes.limn](examples/panes.limn) | [rings.limn](examples/rings.limn) |
 
+## Showcase
+
+Each of these is a short program, most of them under fifteen lines. Click a name to read it, or open it in the [playground](https://morrismorrison.github.io/limn/).
+
+| | | |
+|---|---|---|
+| ![Pythagoras tree](examples/pythagoras.svg) | ![Dragon curve](examples/dragon.svg) | ![Limit](examples/limit.svg) |
+| **[Pythagoras tree](examples/pythagoras.limn)**: a square carrying two smaller squares, coloured by depth | **[Dragon curve](examples/dragon.limn)**: two turned copies of itself, inked so you can see each half is a whole dragon | **[Limit](examples/limit.limn)**: a quilt whose tiles halve again and again toward the border |
+| ![Chair tiling](examples/chair.svg) | ![Snowflake](examples/koch.svg) | ![Hilbert curve](examples/hilbert.svg) |
+| **[Chair tiling](examples/chair.limn)**: an L that splits into four L's and never repeats | **[Snowflake](examples/koch.limn)**: the Koch curve, drawn without drawing a single line | **[Hilbert curve](examples/hilbert.limn)**: one line through all 4,096 cells of a grid |
+
+And [Bloom](examples/bloom.limn), seven circles in a circle, all the way down:
+
+<img src="examples/bloom.svg" alt="Bloom" width="420">
+
 Limn has no dependencies. It needs Node 20 or newer, or any modern browser.
 
 ## Try it

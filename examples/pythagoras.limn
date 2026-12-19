@@ -1,0 +1,17 @@
+# The Pythagoras tree: a square carrying two smaller squares on its
+# roof, set at a right angle to each other, each carrying two more.
+# The lean comes from one number. Try 45 for the symmetric tree.
+
+let lean = 37
+let c = cos(lean)
+let s = sin(lean)
+
+let ink(n) = hsl(min(26 + n * 11, 125), 0.5, min(0.26 + n * 0.03, 0.52))
+
+let tree(n) = solid(
+  square
+    + move(turn(zoom(tree(n + 1), c, 0, 0), lean, 0, 0), 0, 1)
+    + move(turn(zoom(tree(n + 1), s, 0, 0), lean - 90, 0, 0), c * c, 1 + c * s),
+  ink(n))
+
+draw place(tree(0), 0.5, 0.03, 0.15, 0.15)

@@ -1,0 +1,12 @@
+# A quilt that never finishes. Each edge is a row of tiles with two
+# half-size edges stacked beyond it, so the tiles halve again and
+# again toward the border. Four corners make the whole.
+
+let tile = arc(0, 0, 1, 0, 90) + arc(0, 0, 0.5, 0, 90) + arc(1, 1, 0.5, 180, 270)
+
+let up    = (up | up) / tile
+let right = tile | (right / right)
+
+let corner = (up | corner) / (tile | right)
+
+draw width((flip(corner) | corner) / (rot(corner, 2) | flop(corner)), 0.03)

@@ -2,12 +2,20 @@
 // `detail` is the size in pixels below which a self-referring picture stops.
 
 export const examples = [
-  { name: 'spiral', title: 'Spiral' },
-  { name: 'tree', title: 'Tree' },
-  { name: 'sierpinski', title: 'Gasket' },
-  { name: 'fern', title: 'Fern', detail: 5 },
-  { name: 'truchet', title: 'Truchet tiles' },
-  { name: 'panes', title: 'Panes' },
-  { name: 'rings', title: 'Rings' },
-  { name: 'autumn', title: 'Autumn', detail: 3 },
+  { name: 'spiral', title: 'Spiral', group: 'Start here' },
+  { name: 'tree', title: 'Tree', group: 'Start here' },
+  { name: 'sierpinski', title: 'Gasket', group: 'Start here' },
+  { name: 'fern', title: 'Fern', group: 'Start here', detail: 5 },
+  { name: 'autumn', title: 'Autumn', group: 'Start here', detail: 3 },
+  { name: 'truchet', title: 'Truchet tiles', group: 'Start here' },
+  { name: 'panes', title: 'Panes', group: 'Start here' },
+  { name: 'rings', title: 'Rings', group: 'Start here' },
+
+  { name: 'pythagoras', title: 'Pythagoras tree', group: 'Showcase', detail: 2 },
+  { name: 'dragon', title: 'Dragon curve', group: 'Showcase', detail: 3 },
+  { name: 'limit', title: 'Limit', group: 'Showcase', detail: 3 },
+  { name: 'chair', title: 'Chair tiling', group: 'Showcase' },
+  { name: 'koch', title: 'Snowflake', group: 'Showcase' },
+  { name: 'hilbert', title: 'Hilbert curve', group: 'Showcase' },
+  { name: 'bloom', title: 'Bloom', group: 'Showcase', detail: 6 },
 ];

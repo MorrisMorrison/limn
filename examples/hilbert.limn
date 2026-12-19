@@ -1,0 +1,22 @@
+# The Hilbert curve: one line that visits every cell of a grid.
+# It is four smaller copies of itself, two of them flipped over
+# a diagonal, joined by three short links.
+
+let pen = 0.005
+
+# `w` doubles on the way down because each copy lives in a frame half
+# the size, and line width is measured in the frame's own units.
+let hilbert(n, w) =
+  if n == 0 then blank
+  else
+    let e = 1 / pow(2, n + 1) in
+    let sub = hilbert(n - 1, w * 2) in
+      place(affine(sub, 0, 1, 1, 0, 0, 0), 0, 0, 0.5, 0.5)
+    + place(sub, 0, 0.5, 0.5, 0.5)
+    + place(sub, 0.5, 0.5, 0.5, 0.5)
+    + place(affine(sub, 0, -1, -1, 0, 1, 1), 0.5, 0, 0.5, 0.5)
+    + width(line(e, 0.5 - e, e, 0.5 + e)
+          + line(0.5 - e, 0.5 + e, 0.5 + e, 0.5 + e)
+          + line(1 - e, 0.5 + e, 1 - e, 0.5 - e), w)
+
+draw stroke(hilbert(6, pen), "#3b3355")
