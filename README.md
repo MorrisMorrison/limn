@@ -33,7 +33,9 @@ node bin/limn.js examples/tree.limn -o tree.svg
 | `--detail <px>` | A picture that contains itself stops below this size | 1.5 |
 | `--background <css>` | Page colour | transparent |
 
-There is also a playground, [index.html](index.html): program on the left, drawing on the right, redrawn as you type. It loads the interpreter as plain ES modules, so open it through any static file server rather than straight from disk.
+Or use the **[playground](https://morrismorrison.github.io/limn/)**: program on the left, drawing on the right, redrawn as you type. Nothing to install.
+
+The playground is [index.html](index.html) in this repo. It loads the interpreter as plain ES modules, so to run it locally, open it through any static file server rather than straight from disk.
 
 From JavaScript:
 
