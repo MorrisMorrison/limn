@@ -9,4 +9,5 @@ export const examples = [
   { name: 'truchet', title: 'Truchet tiles' },
   { name: 'panes', title: 'Panes' },
   { name: 'rings', title: 'Rings' },
+  { name: 'autumn', title: 'Autumn', detail: 3 },
 ];

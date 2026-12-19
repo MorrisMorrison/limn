@@ -1,0 +1,13 @@
+# A function that draws can call itself with no stopping case,
+# just as a picture can. Here the argument counts how deep we are,
+# so each level gets its own colour and leans a little further.
+
+let grow(p, angle) = move(zoom(turn(p, angle, 0.5, 0), 0.62, 0.5, 0), 0, 0.36)
+
+let branch(depth) = stroke(
+  line(0.5, 0, 0.5, 0.36)
+    + grow(branch(depth + 1), 20 + depth * 3)
+    + grow(branch(depth + 1), -32),
+  hsl(18 + depth * 5, 0.75, 0.22 + depth * 0.035))
+
+draw width(branch(0), 0.03)

@@ -10,12 +10,12 @@ draw spiral
 
 That is a complete program. `spiral` is a square with a smaller, turned copy of `spiral` laid over it. Nothing says when to stop. A picture that mentions itself keeps going until it is too small to see.
 
-| | | |
-|---|---|---|
-| ![Spiral](examples/spiral.svg) | ![Tree](examples/tree.svg) | ![Fern](examples/fern.svg) |
-| [spiral.limn](examples/spiral.limn) | [tree.limn](examples/tree.limn) | [fern.limn](examples/fern.limn) |
-| ![Gasket](examples/sierpinski.svg) | ![Truchet tiles](examples/truchet.svg) | ![Panes](examples/panes.svg) |
-| [sierpinski.limn](examples/sierpinski.limn) | [truchet.limn](examples/truchet.limn) | [panes.limn](examples/panes.limn) |
+| | | | |
+|---|---|---|---|
+| ![Spiral](examples/spiral.svg) | ![Tree](examples/tree.svg) | ![Fern](examples/fern.svg) | ![Gasket](examples/sierpinski.svg) |
+| [spiral.limn](examples/spiral.limn) | [tree.limn](examples/tree.limn) | [fern.limn](examples/fern.limn) | [sierpinski.limn](examples/sierpinski.limn) |
+| ![Autumn](examples/autumn.svg) | ![Truchet tiles](examples/truchet.svg) | ![Panes](examples/panes.svg) | ![Rings](examples/rings.svg) |
+| [autumn.limn](examples/autumn.limn) | [truchet.limn](examples/truchet.limn) | [panes.limn](examples/panes.limn) | [rings.limn](examples/rings.limn) |
 
 Limn has no dependencies. It needs Node 20 or newer, or any modern browser.
 
@@ -33,7 +33,7 @@ node bin/limn.js examples/tree.limn -o tree.svg
 | `--detail <px>` | A picture that contains itself stops below this size | 1.5 |
 | `--background <css>` | Page colour | transparent |
 
-Or use the **[playground](https://morrismorrison.github.io/limn/)**: program on the left, drawing on the right, redrawn as you type. Nothing to install.
+Or use the **[playground](https://morrismorrison.github.io/limn/)**: program on the left, drawing on the right, redrawn as you type. Nothing to install. "Copy link" gives you a link with the whole program in it.
 
 The playground is [index.html](index.html) in this repo. It loads the interpreter as plain ES modules, so to run it locally, open it through any static file server rather than straight from disk.
 
@@ -62,6 +62,14 @@ draw gasket
 ```
 
 Three half-size copies of itself, and nothing else. The dots are the drawing.
+
+Functions that draw get the same deal. A function that returns a picture can call itself with no stopping case, and the argument can change on the way down:
+
+```
+let nest(n) = stroke(square + scale(turn(nest(n + 1), 9), 0.85), hsl(n * 12))
+
+draw nest(0)
+```
 
 ## The language
 
@@ -97,7 +105,7 @@ let half = n / 2 in half * half      # a local definition
 a and b, a or b, not a
 ```
 
-Functions that call themselves need a stopping case, as in any language. Only pictures get to refer to themselves without one.
+A function that works out a number needs a stopping case when it calls itself, as in any language. A function that draws does not.
 
 ### Words
 
@@ -154,7 +162,7 @@ Colours are CSS colours in quotes: `"#24508a"`, `"tomato"`. The innermost settin
 
 ## How it works
 
-Under 900 lines in [src/](src):
+About 950 lines in [src/](src):
 
 | File | Job |
 |---|---|
@@ -171,11 +179,14 @@ Two decisions keep it small.
 
 **Self-reference is resolved late.** Top-level definitions are worked out the first time they are needed. If one is needed while it is still being worked out, it is referring to itself, and gets a placeholder picture that looks the real one up when it is drawn. By then the definition is finished.
 
+Functions work the same way, with one extra step. Before a top-level function calls itself, Limn reads its body to see whether it plainly makes a picture: it ends in `|`, a picture word like `stroke` or `move`, or a `+` or `/` with a picture on one side. If so, the inner call becomes a placeholder too, and only runs if its frame is big enough to see. If Limn cannot tell, the call runs straight away, as it would in any language.
+
 ## Limits
 
 - A picture stops at 300,000 shapes, with an error that says so.
 - A self-reference that never shrinks, like `let p = square + turn(p, 10)`, stops quietly after 400 levels.
-- Only top-level pictures can refer to themselves. A function still needs a stopping case.
+- Only top-level pictures and functions can refer to themselves this way. A function defined with `fn` or a local `let` needs a stopping case.
+- A drawing function's inner calls run while the picture is drawn. If they use `rand()`, changing `detail` can change which random numbers they get.
 - No text, no gradients, no clipping.
 
 ## Development

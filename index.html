@@ -127,6 +127,7 @@ textarea {
 .controls input[type="number"] { width: 5.5em; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 6px; }
 .controls input[type="range"] { width: 110px; accent-color: var(--accent); }
 .controls .push { margin-left: auto; }
+.buttons { display: flex; gap: 6px; }
 
 .sheet {
   flex: 1;
@@ -180,7 +181,10 @@ textarea {
       <label for="seed">Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
       <button id="reroll" type="button">New seed</button>
       <label for="detail" title="A picture that contains itself stops once it is smaller than this">Stop below <input id="detail" type="range" min="1" max="12" step="0.5" value="1.5"> <span id="detail-value">1.5 px</span></label>
-      <button id="copy" type="button" class="push">Copy SVG</button>
+      <span class="push buttons">
+        <button id="link" type="button">Copy link</button>
+        <button id="copy" type="button">Copy SVG</button>
+      </span>
     </div>
     <div class="sheet" id="sheet" aria-live="off"></div>
   </section>
@@ -270,16 +274,51 @@ source.addEventListener('keydown', (e) => {
 seed.addEventListener('input', drawSoon);
 detail.addEventListener('input', drawSoon);
 $('reroll').addEventListener('click', () => { seed.value = Math.floor(Math.random() * 100000); draw(); });
-$('copy').addEventListener('click', async () => {
-  const button = $('copy');
+function copyButton(id, text) {
+  const button = $(id);
+  const label = button.textContent;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Copy failed';
+    }
+    setTimeout(() => { button.textContent = label; }, 1500);
+  });
+}
+
+// A link carries the whole program in its #fragment, so nothing is stored anywhere.
+const HOME = 'https://morrismorrison.github.io/limn/';
+
+function toLink() {
+  const bytes = new TextEncoder().encode(source.value);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  const program = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const here = /^(localhost|127\.0\.0\.1)$|\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : HOME;
+  return `${here}#p=${program}&seed=${Number(seed.value) || 0}&detail=${Number(detail.value)}`;
+}
+
+function fromLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('p')) return null;
   try {
-    await navigator.clipboard.writeText(lastSvg);
-    button.textContent = 'Copied';
+    const binary = atob(params.get('p').replace(/-/g, '+').replace(/_/g, '/'));
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+    const number = (key, fallback, lo, hi) => {
+      const n = Number(params.get(key) ?? fallback);
+      return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+    };
+    return { source: text, seed: number('seed', 1, 0, 1e9), detail: number('detail', 1.5, 1, 12) };
   } catch {
-    button.textContent = 'Copy failed';
+    return null;
   }
-  setTimeout(() => { button.textContent = 'Copy SVG'; }, 1500);
-});
+}
+
+copyButton('copy', () => lastSvg);
+copyButton('link', toLink);
+addEventListener('hashchange', () => { const linked = fromLink(); if (linked) start(linked); });
 
 // Keep the program across a reload of the page by its host.
 const hot = window.claude?.hot;
@@ -298,7 +337,9 @@ function start(saved) {
   }
 }
 
-if (hot?.ready) hot.ready(start);
+const linked = fromLink();
+if (linked) start(linked);
+else if (hot?.ready) hot.ready(start);
 else start(hot?.data ?? {});
 </script>
 </body>

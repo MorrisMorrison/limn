@@ -113,6 +113,28 @@ test('a self-reference that never shrinks is stopped', () => {
   fails('let p = p + p\ndraw p', /too many times/);
 });
 
+test('a picture-making function can call itself without a stopping case', () => {
+  const out = render('let nest(n) = square + scale(nest(n + 1), 0.5)\ndraw nest(0)', { width: 100, height: 100, margin: 0, detail: 10 });
+  assert.equal(out.shapes, 5);
+  // The argument still counts: each level can look different.
+  const widths = svg('let nest(n) = width(square, 0.1 + n / 10) + scale(nest(n + 1), 0.5)\ndraw nest(0)', { detail: 20 });
+  assert.match(widths, /stroke-width="10"[^]*stroke-width="7.5"/);
+});
+
+test('a function with a stopping case stops there', () => {
+  const source = 'let nest(n) = if n == 0 then square else square + scale(nest(n - 1), 0.5)\ndraw nest(2)';
+  assert.equal(paths(source).join(''), 'M0 100L100 100L100 0L0 0ZM25 75L75 75L75 25L25 25ZM37.5 62.5L62.5 62.5L62.5 37.5L37.5 37.5Z');
+});
+
+test('functions that help each other draw can recurse too', () => {
+  const source = 'let shrink(p) = scale(p, 0.5)\nlet a(n) = square + shrink(b(n))\nlet b(n) = circle() + shrink(a(n + 1))\ndraw a(0)';
+  assert.ok(render(source, { detail: 20 }).shapes > 4);
+});
+
+test('number functions still recurse normally', () => {
+  assert.deepEqual(paths('let fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2)\ndraw line(0, 0, fib(10) / 55, 1)'), ['M0 100L100 0']);
+});
+
 test('rand is repeatable for a seed', () => {
   const source = 'draw line(0, 0, rand(), rand(2, 3) - 2)';
   assert.equal(svg(source, { seed: 7 }), svg(source, { seed: 7 }));

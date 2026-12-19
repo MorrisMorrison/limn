@@ -8,6 +8,14 @@ import { above, beside, builtins, typeName } from './builtins.js';
 const MAX_CALLS = 2_000_000;
 const MAX_CALL_DEPTH = 500;
 
+// Built-in words whose result is always a picture.
+const PICTURE_WORDS = new Set([
+  'blank', 'square', 'line', 'poly', 'curve', 'circle', 'arc',
+  'beside', 'above', 'over', 'all', 'row', 'col', 'grid', 'place',
+  'rot', 'turn', 'flip', 'flop', 'scale', 'zoom', 'move', 'affine',
+  'stroke', 'fill', 'solid', 'width',
+]);
+
 const TODO = 0;
 const BUSY = 1;
 const DONE = 2;
@@ -59,7 +67,46 @@ export function run(source, { seed = 1 } = {}) {
       throw e;
     }
     binding.state = DONE;
+    if (binding.node.t === 'fn') binding.value.home = binding;
     return binding.value;
+  }
+
+  // Can we tell, just by reading it, that this expression makes a picture?
+  // Being wrong only costs a clearer or a later error, so this stays simple:
+  // it follows names and calls, and says no whenever it is unsure.
+  function makesPicture(node, hidden, seen) {
+    switch (node.t) {
+      case 'id': {
+        if (hidden.has(node.name)) return false;
+        const binding = globals.get(node.name);
+        if (!binding) return node.name === 'blank' || node.name === 'square';
+        if (binding.node.t === 'fn' || seen.has(node.name)) return false;
+        return makesPicture(binding.node, new Set(), new Set(seen).add(node.name));
+      }
+      case 'call': {
+        const f = node.fn;
+        if (f.t !== 'id' || hidden.has(f.name)) return false;
+        const binding = globals.get(f.name);
+        if (!binding) return PICTURE_WORDS.has(f.name);
+        if (binding.node.t !== 'fn' || seen.has(f.name)) return false;
+        return makesPicture(binding.node.body, new Set(binding.node.params), new Set(seen).add(f.name));
+      }
+      case 'bin':
+        if (node.op === '|') return true;
+        if (node.op !== '+' && node.op !== '/') return false;
+        return makesPicture(node.left, hidden, seen) || makesPicture(node.right, hidden, seen);
+      case 'if':
+        return makesPicture(node.yes, hidden, seen) || makesPicture(node.no, hidden, seen);
+      case 'let':
+        return makesPicture(node.body, new Set(hidden).add(node.name), seen);
+      default:
+        return false;
+    }
+  }
+
+  function returnsPicture(binding) {
+    binding.picture ??= makesPicture(binding.node.body, new Set(binding.node.params), new Set([binding.name]));
+    return binding.picture;
   }
 
   function lookup(node, env) {
@@ -77,14 +124,30 @@ export function run(source, { seed = 1 } = {}) {
       const label = f.name ?? name;
       throw new LimnError(`${label} takes ${f.params.length} argument${f.params.length === 1 ? '' : 's'}, but got ${args.length}`);
     }
+    // A picture-making function that calls itself gets the same deal as a
+    // picture that mentions itself: the inner call waits until it is drawn,
+    // and is never made if its frame turns out too small to see.
+    if (f.home && f.active > 0 && returnsPicture(f.home)) {
+      return deferred(() => {
+        const value = invoke(f, args, name);
+        if (!(value instanceof Pic)) throw new LimnError(`${f.name} calls itself, so it must always return a picture, but it returned ${typeName(value)}`);
+        return value;
+      });
+    }
+    return invoke(f, args, name);
+  }
+
+  function invoke(f, args, name) {
     if (depth >= MAX_CALL_DEPTH) throw new LimnError(`${f.name ?? name} calls itself too deeply. Is it missing its stopping case?`);
     let env = f.env;
     f.params.forEach((p, i) => { env = { name: p, value: args[i], parent: env }; });
     depth++;
+    f.active = (f.active ?? 0) + 1;
     try {
       return evaluate(f.body, env);
     } finally {
       depth--;
+      f.active--;
     }
   }
 
